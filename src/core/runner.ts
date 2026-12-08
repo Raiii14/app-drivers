@@ -16,10 +16,15 @@ export function resolveAgentDesktopBinary(env: NodeJS.ProcessEnv = process.env):
 
   const here = dirname(fileURLToPath(import.meta.url));
   const pkgRoot = resolve(here, "..", "..");
-  const binName = process.platform === "win32" ? "agent-desktop.cmd" : "agent-desktop";
-  const localBin = join(pkgRoot, "node_modules", ".bin", binName);
-  if (existsSync(localBin)) {
-    return localBin;
+  const candidates =
+    process.platform === "win32"
+      ? ["agent-desktop.exe", "agent-desktop.cmd"]
+      : ["agent-desktop"];
+  for (const binName of candidates) {
+    const localBin = join(pkgRoot, "node_modules", ".bin", binName);
+    if (existsSync(localBin)) {
+      return localBin;
+    }
   }
 
   return "agent-desktop";

@@ -21,7 +21,12 @@ export interface PreflightReport {
 
 function parseWindowInfo(raw: unknown): WindowInfo | undefined {
   if (!isRecord(raw) || !isWindowId(raw.id)) return undefined;
-  const app = typeof raw.app === "string" ? raw.app : "";
+  const app =
+    typeof raw.app_name === "string"
+      ? raw.app_name
+      : typeof raw.app === "string"
+        ? raw.app
+        : "";
   const title = typeof raw.title === "string" ? raw.title : "";
   const isFocused = raw.is_focused === true;
   let bounds: WindowInfo["bounds"];

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, test } from "node:test";
 import { WorkbenchAdapter } from "../src/apps/mysql-workbench/index.ts";
 import { WindowsPlatform } from "../src/core/platform.ts";
+import { resolveAgentDesktopBinary } from "../src/core/runner.ts";
 import { DesktopSession } from "../src/core/session.ts";
 import { FakeRunner } from "./fake-runner.ts";
 
@@ -94,5 +95,26 @@ describe("DesktopSession and WorkbenchAdapter failure regressions", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  test("listWindows parses agent-desktop 1.4 app_name field", () => {
+    const runner = new FakeRunner([
+      {
+        ok: true,
+        command: "list-windows",
+        data: [{ id: "w-300", app_name: "MySQLWorkbench.exe", title: "MySQL Workbench", is_focused: true }],
+      },
+    ]);
+    const session = new DesktopSession({ runner, platform: new WindowsPlatform() });
+    const res = session.listWindows();
+    assert.equal(res.ok, true);
+    if (res.ok) {
+      assert.equal(res.data[0]?.app, "MySQLWorkbench.exe");
+    }
+  });
+
+  test("resolveAgentDesktopBinary finds local node_modules/.bin shim on Windows Bun installs", () => {
+    const resolved = resolveAgentDesktopBinary({});
+    assert.match(resolved, /node_modules[\\/]\.bin[\\/]agent-desktop(\.exe|\.cmd)?$/);
   });
 });

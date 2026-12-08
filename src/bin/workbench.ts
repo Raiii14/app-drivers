@@ -30,7 +30,7 @@ function main(argv: readonly string[]): never {
     emit(
       fail(
         "INVALID_ARGS",
-        "Usage: wb-ctl <preflight | capture-queries --queries-dir <dir> --out-dir <dir> [--headed]>",
+        "Usage: workbench <preflight | capture-queries --queries-dir <dir> --out-dir <dir> [--headed]>",
       ),
     );
   }

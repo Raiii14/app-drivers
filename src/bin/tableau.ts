@@ -19,7 +19,7 @@ function main(argv: readonly string[]): never {
   const tableau = new TableauAdapter({ platform: detectPlatform() });
 
   if (!subcommand || subcommand === "--help" || subcommand === "-h") {
-    emit(fail("INVALID_ARGS", "Usage: tableau-ctl check-log [--log <path>] [--pid <number>]"));
+    emit(fail("INVALID_ARGS", "Usage: tableau check-log [--log <path>] [--pid <number>]"));
   }
 
   if (subcommand === "check-log") {

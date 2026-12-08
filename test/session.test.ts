@@ -1,0 +1,98 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, test } from "node:test";
+import { WorkbenchAdapter } from "../src/apps/mysql-workbench/index.ts";
+import { WindowsPlatform } from "../src/core/platform.ts";
+import { DesktopSession } from "../src/core/session.ts";
+import { FakeRunner } from "./fake-runner.ts";
+
+describe("DesktopSession and WorkbenchAdapter failure regressions", () => {
+  test("preflight detects Antigravity exebox EnumWindows isolation", () => {
+    const runner = new FakeRunner([
+      {
+        ok: true,
+        command: "status",
+        data: { version: "1.4.0", platform: "windows", permissions: { accessibility: { state: "granted" } } },
+      },
+      {
+        ok: false,
+        command: "list-windows",
+        error: { code: "INTERNAL", message: "EnumWindows failed to enumerate top-level windows" },
+      },
+    ]);
+    const session = new DesktopSession({ runner, platform: new WindowsPlatform() });
+    const res = session.preflight();
+    assert.equal(res.ok, false);
+    if (!res.ok) {
+      assert.equal(res.error.code, "ISOLATED_DESKTOP");
+      assert.match(res.error.fix ?? "", /agent-desktop mcp/);
+    }
+  });
+
+  test("circuit breaker aborts when user Alt+Tabs away from Workbench", () => {
+    const runner = new FakeRunner([
+      {
+        ok: true,
+        command: "list-windows",
+        data: [{ id: "w-100", app: "MySQLWorkbench.exe", title: "MySQL Workbench", is_focused: false }],
+      },
+    ]);
+    const session = new DesktopSession({ runner, platform: new WindowsPlatform() });
+    const res = session.assertFocused({ app: "MySQLWorkbench.exe" });
+    assert.equal(res.ok, false);
+    if (!res.ok) {
+      assert.equal(res.error.code, "FOCUS_LOST");
+    }
+  });
+
+  test("captureQueries aborts before Ctrl+Shift+Enter if wrong tab is selected", () => {
+    const dir = mkdtempSync(join(tmpdir(), "wb-guard-"));
+    try {
+      const sqlFile = join(dir, "q01.sql");
+      writeFileSync(sqlFile, "SELECT 1;\n", "utf8");
+
+      const runner = new FakeRunner([
+        { ok: true, command: "status", data: { version: "1.4.0", platform: "windows", permissions: { accessibility: { state: "granted" } } } },
+        { ok: true, command: "list-windows", data: [{ id: "w-200", app: "MySQLWorkbench.exe", title: "MySQL Workbench", is_focused: true }] },
+        { ok: true, command: "list-windows", data: [{ id: "w-200", app: "MySQLWorkbench.exe", title: "MySQL Workbench", is_focused: true }] },
+        { ok: true, command: "focus-window", data: {} },
+        { ok: true, command: "list-windows", data: [{ id: "w-200", app: "MySQLWorkbench.exe", title: "MySQL Workbench", is_focused: true }] },
+        { ok: true, command: "press", data: {} },
+        { ok: true, command: "wait", data: { window: { id: "w-201" } } },
+        { ok: true, command: "find", data: { matches: [{ ref_id: "@s1:e4", role: "textfield", name: "File name:", states: [] }] } },
+        { ok: true, command: "set-value", data: {} },
+        { ok: true, command: "press", data: {} },
+        { ok: true, command: "wait", data: { window: { id: "w-200" } } },
+        {
+          ok: true,
+          command: "find",
+          data: {
+            matches: [
+              { ref_id: "@s2:e1", role: "tab", name: "02_clean_orders", states: ["selected"] },
+              { ref_id: "@s2:e2", role: "tab", name: "q01", states: [] },
+            ],
+          },
+        },
+      ]);
+
+      const session = new DesktopSession({ runner, platform: new WindowsPlatform() });
+      const wb = new WorkbenchAdapter({ session, sleepMs: () => {} });
+      const res = wb.captureQueries({
+        items: [{ sqlPath: sqlFile, outputPng: join(dir, "01.png") }],
+        headed: true,
+        gridSettleMs: 0,
+      });
+
+      assert.equal(res.ok, false);
+      if (!res.ok) {
+        assert.equal(res.error.code, "GUARD_FAILED");
+      }
+      const pressedExecute = runner.calls.some((c) => c.args.includes("ctrl+shift+return"));
+      assert.equal(pressedExecute, false);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

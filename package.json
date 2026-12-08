@@ -1,0 +1,27 @@
+{
+  "name": "agent-desktop-apps",
+  "version": "0.1.0",
+  "description": "Agent-first CLI adapters built on Vercel Labs' agent-desktop for MySQL Workbench and Tableau Desktop.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "wb-ctl": "./src/bin/wb-ctl.ts",
+    "tableau-ctl": "./src/bin/tableau-ctl.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "bunx tsc --noEmit",
+    "wb-ctl": "bun run src/bin/wb-ctl.ts",
+    "tableau-ctl": "bun run src/bin/tableau-ctl.ts"
+  },
+  "optionalDependencies": {
+    "agent-desktop": "^1.4.0"
+  },
+  "trustedDependencies": [
+    "agent-desktop"
+  ],
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.8.0"
+  }
+}

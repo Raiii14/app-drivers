@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";
+import type { OsKind } from "../../core/platform.ts";
 import type { DesktopSession } from "../../core/session.ts";
 import { fail, ok, type Result, type WindowId } from "../../core/types.ts";
 
@@ -12,6 +13,12 @@ export interface CaptureSummary {
   readonly windowId: WindowId;
   readonly captured: readonly string[];
 }
+
+const PROCESS_NAME = {
+  windows: "MySQLWorkbench.exe",
+  macos: "MySQLWorkbench",
+  linux: "mysql-workbench",
+} as const satisfies Record<OsKind, string>;
 
 function defaultSleep(ms: number): void {
   const end = Date.now() + ms;
@@ -30,7 +37,7 @@ export class WorkbenchAdapter {
   }
 
   private get appName(): string {
-    return this.session.platform.workbenchAppName;
+    return PROCESS_NAME[this.session.os];
   }
 
   assertActiveTab(params: {

@@ -8,26 +8,32 @@ export interface RunnerAdapter {
   exec(args: readonly string[], options?: { readonly timeoutMs?: number }): RunnerResponse;
 }
 
-export function resolveAgentDesktopBinary(env: NodeJS.ProcessEnv = process.env): string {
+const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+/**
+ * Finds the agent-desktop executable without going through a shell.
+ * On Windows, npm's `agent-desktop.cmd` wrapper runs through cmd.exe, which splits arguments
+ * at spaces and runs anything after `&` as a second command. So on Windows we call the native
+ * `.exe` that the agent-desktop package ships, from a local or a global npm install.
+ * Elsewhere the package's launcher is a real executable that needs no shell.
+ */
+export function resolveAgentDesktopBinary(
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+  arch: string = process.arch,
+): string {
   const override = env.AGENT_DESKTOP_BIN?.trim();
-  if (override) {
-    return override;
+  if (override) return override;
+
+  if (platform === "win32") {
+    const exe = join("node_modules", "agent-desktop", "bin", `agent-desktop-win32-${arch}.exe`);
+    const pathDirs = (env.PATH ?? env.Path ?? "").split(";").filter(Boolean);
+    const found = [PACKAGE_ROOT, ...pathDirs].map((dir) => join(dir, exe)).find((p) => existsSync(p));
+    return found ?? "agent-desktop.exe";
   }
 
-  const here = dirname(fileURLToPath(import.meta.url));
-  const pkgRoot = resolve(here, "..", "..");
-  const candidates =
-    process.platform === "win32"
-      ? ["agent-desktop.exe", "agent-desktop.cmd"]
-      : ["agent-desktop"];
-  for (const binName of candidates) {
-    const localBin = join(pkgRoot, "node_modules", ".bin", binName);
-    if (existsSync(localBin)) {
-      return localBin;
-    }
-  }
-
-  return "agent-desktop";
+  const local = join(PACKAGE_ROOT, "node_modules", ".bin", "agent-desktop");
+  return existsSync(local) ? local : "agent-desktop";
 }
 
 export class AgentDesktopRunner implements RunnerAdapter {
@@ -43,7 +49,7 @@ export class AgentDesktopRunner implements RunnerAdapter {
       encoding: "utf8",
       timeout: options?.timeoutMs ?? 30_000,
       windowsHide: true,
-      shell: process.platform === "win32" && this.binary.endsWith(".cmd"),
+      shell: false,
     });
 
     if (result.error) {

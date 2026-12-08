@@ -1,44 +1,21 @@
 #!/usr/bin/env bun
 import { TableauAdapter } from "../apps/tableau-desktop/index.ts";
-import { detectPlatform } from "../core/platform.ts";
-import { fail, type Result } from "../core/types.ts";
+import { detectOs } from "../core/platform.ts";
+import { fail } from "../core/types.ts";
+import { defineCommand, runCli } from "./cli.ts";
 
-function emit<T>(result: Result<T>): never {
-  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
-  process.exit(result.ok ? 0 : 1);
-}
+const tableau = new TableauAdapter({ os: detectOs() });
 
-function getFlag(args: readonly string[], name: string): string | undefined {
-  const idx = args.indexOf(name);
-  if (idx === -1) return undefined;
-  return args[idx + 1];
-}
-
-function main(argv: readonly string[]): never {
-  const [subcommand, ...rest] = argv;
-  const tableau = new TableauAdapter({ platform: detectPlatform() });
-
-  if (!subcommand || subcommand === "--help" || subcommand === "-h") {
-    emit(fail("INVALID_ARGS", "Usage: tableau check-log [--log <path>] [--pid <number>]"));
-  }
-
-  if (subcommand === "check-log") {
-    const logPath = getFlag(rest, "--log");
-    const pidRaw = getFlag(rest, "--pid");
-    let pid: number | undefined;
-    if (pidRaw !== undefined) {
-      pid = Number.parseInt(pidRaw, 10);
-      if (!Number.isFinite(pid)) {
-        emit(fail("INVALID_ARGS", `Invalid --pid value: ${pidRaw}`));
+runCli("tableau", {
+  "check-log": defineCommand({
+    usage: "tableau check-log [--log <path>] [--pid <number>]",
+    flags: { log: { type: "string" }, pid: { type: "string" } },
+    run({ log, pid }) {
+      const pidNumber = pid === undefined ? undefined : Number(pid);
+      if (pidNumber !== undefined && !Number.isInteger(pidNumber)) {
+        return fail("INVALID_ARGS", `--pid must be a whole number, got "${pid}".`);
       }
-    }
-    const opts: { logPath?: string; pid?: number } = {};
-    if (logPath !== undefined) opts.logPath = logPath;
-    if (pid !== undefined) opts.pid = pid;
-    emit(tableau.checkLog(opts));
-  }
-
-  emit(fail("INVALID_ARGS", `Unknown subcommand: ${subcommand}`));
-}
-
-main(process.argv.slice(2));
+      return tableau.checkLog({ logPath: log, pid: pidNumber });
+    },
+  }),
+});

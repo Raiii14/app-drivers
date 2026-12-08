@@ -1,0 +1,81 @@
+name: Bug report
+description: A command failed, did the wrong thing, or left the app in a bad state.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One problem per issue. Redact passwords, connection strings, and private data from everything you paste or upload.
+        If an AI agent hit this problem, you can ask it to fill in this form for you.
+        You can edit the issue text after you submit it.
+
+  - type: dropdown
+    id: app
+    attributes:
+      label: App
+      options:
+        - MySQL Workbench
+        - Tableau Desktop
+        - Setup or core (install, preflight, agent-desktop)
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: The exact command that failed.
+      placeholder: bun run workbench capture-queries --queries-dir ./queries --out-dir ./screenshots --headed
+      render: shell
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead.
+      placeholder: |
+        Expected: 5 screenshots in ./screenshots.
+        Actual: 2 screenshots, then Workbench opened a second "unconnected" tab and the command stopped.
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: JSON output
+      description: Paste what the command printed. The error code tells us where it stopped.
+      render: json
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, app version, and the `version` that `bun run workbench preflight` prints for agent-desktop.
+      placeholder: Windows 11 23H2, MySQL Workbench 8.0.40, agent-desktop 1.4.0, app-drivers 0.2.0
+    validations:
+      required: true
+
+  - type: input
+    id: agent
+    attributes:
+      label: Who ran the command
+      description: The agent, model, and effort or thinking level, so we can run it the same way. Write "by hand" if you ran it yourself.
+      placeholder: Claude Code, Opus 5.5, high effort
+    validations:
+      required: true
+
+  - type: upload
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Optional. A screenshot of the app when the command stopped. Redact private data first.
+    validations:
+      required: false
+      accept: ".png,.jpg,.jpeg,.gif,.webp,.mp4,.mov,.webm"

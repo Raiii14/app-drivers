@@ -24,6 +24,8 @@ export interface AppError {
   readonly code: AppErrorCode;
   readonly message: string;
   readonly fix?: string;
+  /** Where to report the failure if the user thinks app-drivers caused it. Set by `runCli`. */
+  readonly report?: string;
 }
 
 export type Result<T> =

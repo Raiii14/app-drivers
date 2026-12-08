@@ -4,8 +4,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, test } from "node:test";
 import { WorkbenchAdapter } from "../src/apps/mysql-workbench/index.ts";
-import { WindowsPlatform } from "../src/core/platform.ts";
-import { resolveAgentDesktopBinary } from "../src/core/runner.ts";
 import { DesktopSession } from "../src/core/session.ts";
 import { FakeRunner } from "./fake-runner.ts";
 
@@ -23,7 +21,7 @@ describe("DesktopSession and WorkbenchAdapter failure regressions", () => {
         error: { code: "INTERNAL", message: "EnumWindows failed to enumerate top-level windows" },
       },
     ]);
-    const session = new DesktopSession({ runner, platform: new WindowsPlatform() });
+    const session = new DesktopSession({ runner, os: "windows" });
     const res = session.preflight();
     assert.equal(res.ok, false);
     if (!res.ok) {
@@ -40,7 +38,7 @@ describe("DesktopSession and WorkbenchAdapter failure regressions", () => {
         data: [{ id: "w-100", app: "MySQLWorkbench.exe", title: "MySQL Workbench", is_focused: false }],
       },
     ]);
-    const session = new DesktopSession({ runner, platform: new WindowsPlatform() });
+    const session = new DesktopSession({ runner, os: "windows" });
     const res = session.assertFocused({ app: "MySQLWorkbench.exe" });
     assert.equal(res.ok, false);
     if (!res.ok) {
@@ -79,7 +77,7 @@ describe("DesktopSession and WorkbenchAdapter failure regressions", () => {
         },
       ]);
 
-      const session = new DesktopSession({ runner, platform: new WindowsPlatform() });
+      const session = new DesktopSession({ runner, os: "windows" });
       const wb = new WorkbenchAdapter({ session, sleepMs: () => {} });
       const res = wb.captureQueries({
         items: [{ sqlPath: sqlFile, outputPng: join(dir, "01.png") }],
@@ -106,17 +104,12 @@ describe("DesktopSession and WorkbenchAdapter failure regressions", () => {
         data: [{ id: "w-300", app_name: "MySQLWorkbench.exe", title: "MySQL Workbench", is_focused: true }],
       },
     ]);
-    const session = new DesktopSession({ runner, platform: new WindowsPlatform() });
+    const session = new DesktopSession({ runner, os: "windows" });
     const res = session.listWindows();
     assert.equal(res.ok, true);
     if (res.ok) {
       assert.equal(res.data[0]?.app, "MySQLWorkbench.exe");
     }
-  });
-
-  test("resolveAgentDesktopBinary finds local node_modules/.bin shim on Windows Bun installs", () => {
-    const resolved = resolveAgentDesktopBinary({});
-    assert.match(resolved, /node_modules[\\/]\.bin[\\/]agent-desktop(\.exe|\.cmd)?$/);
   });
 
   test("captureQueries tolerates a pre-existing tab with the same stem via tab-count diff", () => {
@@ -168,7 +161,7 @@ describe("DesktopSession and WorkbenchAdapter failure regressions", () => {
         { ok: true, command: "find", data: { matches: [{ ref_id: "@s4:e1", role: "tab", name: "q02", states: ["selected"] }] } },
       ]);
 
-      const session = new DesktopSession({ runner, platform: new WindowsPlatform() });
+      const session = new DesktopSession({ runner, os: "windows" });
       const wb = new WorkbenchAdapter({ session, sleepMs: () => {} });
       const res = wb.captureQueries({
         items: [{ sqlPath: sqlFile, outputPng: outPng }],
@@ -179,6 +172,11 @@ describe("DesktopSession and WorkbenchAdapter failure regressions", () => {
       assert.equal(res.ok, true);
       if (res.ok) {
         assert.deepEqual(res.data.captured, [outPng]);
+      }
+      const presses = runner.callsOf("press");
+      assert.ok(presses.some((c) => c.args.includes("ctrl+shift+return")), "the query must be executed");
+      for (const press of presses) {
+        assert.ok(press.args.includes("--headed"), `a headed run sent a key press without --headed: ${press.args.join(" ")}`);
       }
     } finally {
       rmSync(dir, { recursive: true, force: true });

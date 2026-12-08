@@ -1,4 +1,4 @@
-import type { PlatformAdapter } from "./platform.ts";
+import { resolveShortcut, type OsKind } from "./platform.ts";
 import type { RunnerAdapter } from "./runner.ts";
 import {
   fail,
@@ -58,11 +58,11 @@ function parseElementMatch(raw: unknown): ElementMatch | undefined {
 
 export class DesktopSession {
   readonly runner: RunnerAdapter;
-  readonly platform: PlatformAdapter;
+  readonly os: OsKind;
 
-  constructor(deps: { readonly runner: RunnerAdapter; readonly platform: PlatformAdapter }) {
+  constructor(deps: { readonly runner: RunnerAdapter; readonly os: OsKind }) {
     this.runner = deps.runner;
-    this.platform = deps.platform;
+    this.os = deps.os;
   }
 
   preflight(): Result<PreflightReport> {
@@ -80,7 +80,7 @@ export class DesktopSession {
 
     const sData = isRecord(status.data) ? status.data : {};
     const version = typeof sData.version === "string" ? sData.version : "unknown";
-    const platformName = typeof sData.platform === "string" ? sData.platform : this.platform.os;
+    const platformName = typeof sData.platform === "string" ? sData.platform : this.os;
     const perms = isRecord(sData.permissions) ? sData.permissions : {};
     const acc = isRecord(perms.accessibility) ? perms.accessibility : {};
     if (acc.state === "denied") {
@@ -177,7 +177,7 @@ export class DesktopSession {
   }
 
   press(params: { readonly keys: string; readonly app: string; readonly headed: boolean }): Result<void> {
-    const args = ["press", this.platform.shortcut(params.keys), "--app", params.app];
+    const args = ["press", resolveShortcut(this.os, params.keys), "--app", params.app];
     if (params.headed) args.push("--headed");
     const res = this.runner.exec(args);
     if (!res.ok) return fail("RUNNER_ERROR", res.error.message);

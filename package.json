@@ -30,8 +30,8 @@
     "tableau": "./src/bin/tableau.ts"
   },
   "scripts": {
+    "verify": "bun check && bun test",
     "test": "bun test",
-    "typecheck": "bunx tsc --noEmit",
     "workbench": "bun run src/bin/workbench.ts",
     "tableau": "bun run src/bin/tableau.ts"
   },
@@ -42,7 +42,6 @@
     "agent-desktop"
   ],
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "typescript": "^5.8.0"
+    "@types/node": "^24.0.0"
   }
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { parseTableauLogText } from "../src/core/log-oracle.ts";
+import { parseTableauLogText } from "../src/apps/tableau-desktop/log-oracle.ts";
 
 describe("Tableau JSONL log oracle", () => {
   test("reports failure on replayed 1B885FB3 Logical Query missing field error", () => {

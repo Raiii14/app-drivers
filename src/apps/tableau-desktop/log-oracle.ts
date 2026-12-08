@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { fail, isRecord, ok, type Result } from "./types.ts";
+import { fail, isRecord, ok, type Result } from "../../core/types.ts";
 
 export interface TableauQueryFailure {
   readonly pid: number;

@@ -2,21 +2,30 @@
 
 Contributions are welcome, especially new desktop app drivers and macOS/Linux verification of existing ones.
 
+## Reporting problems
+
+Open an issue with the **Bug report** form when a command fails, or the **App request** form to ask for a new app or task. Include the JSON output and which agent, model, and effort ran the command, so the problem can be run again the same way.
+
+Reports are the main way this repo learns where a driver fails. Every driver is verified on only one or two machines, so a short report with the JSON output often leads to a fix that helps everyone using that app. If neither form fits, open a blank issue.
+
 ## Workflow
 
 1. Fork this repository and create a short-lived branch from `main`.
 2. Install dependencies with `bun install`.
 3. Make your change and add deterministic unit tests using `FakeRunner` in `test/`.
-4. Verify locally with `bun run typecheck` and `bun test`.
+4. Run `bun run verify` (`bun check` type check, then tests; the same command CI runs).
 5. Open a Pull Request describing what you tested (unit tests vs. live OS run) and any app version or OS caveats.
 
 ## Adding a new desktop app driver
 
-1. Create `src/apps/<app-name>/index.ts` on top of `DesktopSession` (`src/core/session.ts`).
-2. Add any OS-specific app names, shortcuts, or default paths to `PlatformAdapter` (`src/core/platform.ts`).
-3. Add a thin CLI entrypoint in `src/bin/<app-name>.ts` that emits a single `Result<T>` JSON object on stdout and wire it into `package.json` (`bin` and `scripts`).
-4. Add `FakeRunner` regression tests in `test/` covering failure modes (focus loss, missing window, unexpected dialog, or guard failure).
-5. Update the **Status** table in `README.md` honestly (`Unit-tested`, `Verified live`, or `Untested`).
+Copy the Workbench driver; it is the reference example.
+
+1. Create `src/apps/<app-name>/index.ts` on top of `DesktopSession` (`src/core/session.ts`). Keep everything about the app in that folder: process names and default paths as a table that `satisfies Record<OsKind, ...>`, plus any parsers.
+2. Add `src/bin/<app-name>.ts` that declares its subcommands with `defineCommand` and calls `runCli` (`src/bin/cli.ts`). Add it to `package.json` `bin` and `scripts`.
+3. Add `FakeRunner` tests in `test/` for the ways it can fail (focus loss, missing window, unexpected dialog, guard failure).
+4. Update the **Status** table in `README.md` honestly (`Unit-tested`, `Verified live`, or `Untested`).
+
+`bun run verify` fails with a message naming the fix if app code lands in `src/core/`, a path is hard-coded, or a CLI skips `src/bin/cli.ts`. The full rule list is in [`AGENTS.md`](AGENTS.md).
 
 ## Safety rules
 

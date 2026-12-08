@@ -12,12 +12,12 @@ No API keys are required. Each command prints one JSON envelope (`{ ok: true, da
 ### Option A: Repo-local install (recommended, zero global installs)
 
 ```bash
-git clone <repo-url>
+git clone https://github.com/Raiii14/agent-desktop-apps.git
 cd agent-desktop-apps
 bun install
 ```
 
-`agent-desktop` is listed in `optionalDependencies` and resolved automatically from `node_modules/.bin` first.
+`agent-desktop` is listed in `optionalDependencies` and `trustedDependencies`, and resolved automatically from `node_modules/.bin` first.
 
 ### Option B: Existing global `agent-desktop` install
 
@@ -39,13 +39,13 @@ bun run tableau-ctl check-log --log "D:\Documents\tableau\Logs\log.txt"
 
 ## Architecture
 
-- `src/core/types.ts` — Branded `WindowId` / `ElementRef` with boundary type guards and `Result<T>` discriminated unions.
-- `src/core/runner.ts` — `RunnerAdapter` seam (`AgentDesktopRunner` for real CLI, `FakeRunner` in `test/`).
-- `src/core/platform.ts` — `PlatformAdapter` seam (`WindowsPlatform`, `MacPlatform`, `LinuxPlatform`).
-- `src/core/session.ts` — Deep `DesktopSession` module (transport preflight, dynamic window lookup, focus circuit breaker).
-- `src/core/log-oracle.ts` — Pure Tableau JSONL log parser (`end-qp.logical-query`).
-- `src/apps/mysql-workbench/` — Workbench adapter with fail-closed `assertActiveTab` before SQL execution.
-- `src/apps/tableau-desktop/` — Tableau adapter with structured log verification.
+- `src/core/types.ts`. Branded `WindowId` and `ElementRef` with boundary type guards and `Result<T>` discriminated unions.
+- `src/core/runner.ts`. `RunnerAdapter` seam (`AgentDesktopRunner` for real CLI, `FakeRunner` in `test/`).
+- `src/core/platform.ts`. `PlatformAdapter` seam (`WindowsPlatform`, `MacPlatform`, `LinuxPlatform`).
+- `src/core/session.ts`. Deep `DesktopSession` module (transport preflight, dynamic window lookup, focus circuit breaker).
+- `src/core/log-oracle.ts`. Pure Tableau JSONL log parser (`end-qp.logical-query`).
+- `src/apps/mysql-workbench/`. Workbench adapter with fail-closed `assertActiveTab` before SQL execution.
+- `src/apps/tableau-desktop/`. Tableau adapter with structured log verification.
 
 ## What is battle-tested vs. untested
 

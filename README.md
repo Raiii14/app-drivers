@@ -2,7 +2,7 @@
 
 A faster, lower-token way for AI agents to control desktop apps, built on [Vercel Labs `agent-desktop`](https://github.com/vercel-labs/agent-desktop).
 
-Works with any AI agent that can run shell commands (Claude, Codex, Gemini, Cursor, OpenCode). Use native CLIs first when an app exposes one (such as `mysql` for running queries); use `app-drivers` for closed-source or GUI-only workflows where you must drive the real desktop app. Every command checks window focus and active-tab guards before sending input, stops on failure, and prints one JSON result (`{ ok: true, data }` or `{ ok: false, error }`) with no API keys required.
+Works with any AI agent that can run shell commands (Claude, Codex, Gemini, Cursor, OpenCode). Use native CLIs first when an app exposes one (such as `mysql` for running queries); use `app-drivers` for closed-source or GUI-only workflows where you must drive the real desktop app (such as Tableau Desktop or capturing result screenshots in MySQL Workbench). Every command checks window focus and active-tab guards before sending input, stops on failure, and prints one JSON result (`{ ok: true, data }` or `{ ok: false, error }`) with no API keys required.
 
 ## Benchmark
 
@@ -20,7 +20,7 @@ Windows 11, Claude Sonnet 5.5 (medium), **1 trial per method**. Task: launch MyS
 
 All three methods passed 5/5 captures. Raw agent-desktop left 1 stray `unconnected` tab open; the other two left Workbench clean.
 
-Claude Computer Use relies on repeated desktop screenshots (28 in this task) to see where to click. Raw `agent-desktop` uses accessibility JSON instead, but a cold agent still spent 42 calls discovering Workbench quirks and reading screenshots. `app-drivers` packages the verified workflow into one command, cutting the loop to 15 calls and 3.15x fewer tokens.
+Claude Computer Use relies on repeated desktop screenshots (28 in this task) to see where to click. Raw `agent-desktop` uses accessibility JSON instead, but an agent starting from scratch still spent 42 calls discovering Workbench quirks and reading screenshots. `app-drivers` packages the verified workflow into one command, cutting the loop to 15 calls and 3.15x fewer tokens.
 
 <details>
 <summary>Token breakdown (cached vs. uncached)</summary>
@@ -50,17 +50,17 @@ Claude Computer Use relies on repeated desktop screenshots (28 in this task) to 
 - **Default pane height.** `app-drivers` leaves Workbench's splitter untouched (first 4 result rows visible per PNG). Claude Computer Use hid the Output pane and showed all 10 to 13 rows.
 - **Separate launch step.** The `workbench` CLI captured all 5 queries in 55 s; the other 137 s went to launching and connecting Workbench first.
 
-## Agents
+## Usage
 
-Point any AI agent at this repo in `AGENTS.md`, `CLAUDE.md`, or a direct prompt:
+After running [Setup](#setup), give your AI agent your normal end-to-end task and mention `/path/to/app-drivers` for any GUI-only desktop step:
 
-```markdown
-For MySQL Workbench screenshots or Tableau Desktop log checks, use the CLIs in /path/to/app-drivers:
-- `bun run workbench preflight` before any desktop action
-- `bun run workbench capture-queries --queries-dir <dir> --out-dir <dir> --headed`
-- `bun run tableau check-log [--log <path>]`
-Parse stdout as JSON (`{ ok: true, data }` or `{ ok: false, error }`) and stop if `ok` is `false`.
+```text
+Read instructions.pdf, create the MySQL schema, write and run all required SQL queries, and save MySQL Workbench screenshots of each query result to ./screenshots. For any GUI-only desktop step, use /path/to/app-drivers and warn me before taking control of the keyboard or mouse.
 ```
+
+- **Stay hands-off during GUI steps.** Commands using `--headed` control the real keyboard and window focus. Do not touch your mouse or keyboard until the step finishes. If another window takes focus, the driver stops automatically instead of typing into the wrong app.
+- **Use at your own discretion and verify outputs.** `app-drivers` automates repeatable, time-consuming desktop steps (running queries, capturing screenshots, checking logs). Always review generated schemas, SQL results, and saved screenshots before submitting or shipping work.
+- **Optional persistent rule.** If you use this repo often, you can add a one-line pointer in your own `CLAUDE.md` or `AGENTS.md` (for example: `"For GUI-only desktop steps, check /path/to/app-drivers first and warn me before running headed actions."`). Point to the repo path instead of copying specific commands so your file stays current as new app drivers are added.
 
 ## Setup
 

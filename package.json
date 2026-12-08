@@ -1,9 +1,30 @@
 {
   "name": "app-drivers",
-  "version": "0.1.0",
-  "description": "Agent-first CLI drivers built on Vercel Labs' agent-desktop for MySQL Workbench and Tableau Desktop.",
+  "version": "0.2.0",
+  "description": "A faster, lower-token way for AI agents to control desktop apps on top of Vercel Labs' agent-desktop.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Raiii14/app-drivers.git"
+  },
+  "homepage": "https://github.com/Raiii14/app-drivers#readme",
+  "bugs": {
+    "url": "https://github.com/Raiii14/app-drivers/issues"
+  },
+  "keywords": [
+    "ai-agents",
+    "desktop-automation",
+    "agent-desktop",
+    "mysql-workbench",
+    "tableau",
+    "cli",
+    "bun",
+    "typescript"
+  ],
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "bin": {
     "workbench": "./src/bin/workbench.ts",
     "tableau": "./src/bin/tableau.ts"

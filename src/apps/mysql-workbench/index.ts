@@ -33,7 +33,11 @@ export class WorkbenchAdapter {
     return this.session.platform.workbenchAppName;
   }
 
-  assertActiveTab(params: { readonly windowId: WindowId; readonly expectedStem: string }): Result<void> {
+  assertActiveTab(params: {
+    readonly windowId: WindowId;
+    readonly expectedStem: string;
+    readonly minMatchingTabs?: number;
+  }): Result<void> {
     const tabs = this.session.find({
       app: this.appName,
       windowId: params.windowId,
@@ -41,9 +45,15 @@ export class WorkbenchAdapter {
       limit: 30,
     });
     if (!tabs.ok) return tabs;
-    const selected = tabs.data.filter(
-      (t) => t.name === params.expectedStem && t.states.includes("selected"),
-    );
+    const matching = tabs.data.filter((t) => t.name === params.expectedStem);
+    if (params.minMatchingTabs !== undefined && matching.length < params.minMatchingTabs) {
+      return fail(
+        "GUARD_FAILED",
+        `Precondition failed: expected at least ${params.minMatchingTabs} "${params.expectedStem}" tab(s) (found ${matching.length}).`,
+        "Aborting so a pre-existing user tab with the same name is never executed.",
+      );
+    }
+    const selected = matching.filter((t) => t.states.includes("selected"));
     if (selected.length !== 1) {
       return fail(
         "GUARD_FAILED",
@@ -80,6 +90,15 @@ export class WorkbenchAdapter {
       const checkFocus = this.session.assertFocused({ app: this.appName, windowId: win.data.id });
       if (!checkFocus.ok) return checkFocus;
 
+      const beforeTabs = this.session.find({
+        app: this.appName,
+        windowId: win.data.id,
+        role: "tab",
+        limit: 30,
+      });
+      if (!beforeTabs.ok) return beforeTabs;
+      const baselineSameName = beforeTabs.data.filter((t) => t.name === stem).length;
+
       const openKey = this.session.press({ keys: "<mod>+shift+o", app: this.appName, headed: params.headed });
       if (!openKey.ok) return openKey;
 
@@ -108,7 +127,11 @@ export class WorkbenchAdapter {
       if (!back.ok) return back;
 
       // Design-by-Contract precondition before executing SQL.
-      const preTab = this.assertActiveTab({ windowId: win.data.id, expectedStem: stem });
+      const preTab = this.assertActiveTab({
+        windowId: win.data.id,
+        expectedStem: stem,
+        minMatchingTabs: baselineSameName + 1,
+      });
       if (!preTab.ok) return preTab;
 
       const runSql = this.session.press({ keys: "<mod>+shift+return", app: this.appName, headed: params.headed });
@@ -116,7 +139,11 @@ export class WorkbenchAdapter {
 
       this.sleepMs(settleMs);
 
-      const postTab = this.assertActiveTab({ windowId: win.data.id, expectedStem: stem });
+      const postTab = this.assertActiveTab({
+        windowId: win.data.id,
+        expectedStem: stem,
+        minMatchingTabs: baselineSameName + 1,
+      });
       if (!postTab.ok) return postTab;
 
       mkdirSync(resolve(item.outputPng, ".."), { recursive: true });
@@ -134,8 +161,12 @@ export class WorkbenchAdapter {
         limit: 30,
       });
       if (!remaining.ok) return remaining;
-      if (remaining.data.some((t) => t.name === stem)) {
-        return fail("GUARD_FAILED", `Postcondition failed: tab "${stem}" did not close after Ctrl+W.`);
+      const remainingSameName = remaining.data.filter((t) => t.name === stem).length;
+      if (remainingSameName > baselineSameName) {
+        return fail(
+          "GUARD_FAILED",
+          `Postcondition failed: tab "${stem}" did not close after Ctrl+W (${remainingSameName} open vs ${baselineSameName} baseline).`,
+        );
       }
     }
 

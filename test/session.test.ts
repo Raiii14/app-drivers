@@ -60,6 +60,7 @@ describe("DesktopSession and WorkbenchAdapter failure regressions", () => {
         { ok: true, command: "list-windows", data: [{ id: "w-200", app: "MySQLWorkbench.exe", title: "MySQL Workbench", is_focused: true }] },
         { ok: true, command: "focus-window", data: {} },
         { ok: true, command: "list-windows", data: [{ id: "w-200", app: "MySQLWorkbench.exe", title: "MySQL Workbench", is_focused: true }] },
+        { ok: true, command: "find", data: { matches: [{ ref_id: "@s0:e1", role: "tab", name: "02_clean_orders", states: ["selected"] }] } },
         { ok: true, command: "press", data: {} },
         { ok: true, command: "wait", data: { window: { id: "w-201" } } },
         { ok: true, command: "find", data: { matches: [{ ref_id: "@s1:e4", role: "textfield", name: "File name:", states: [] }] } },
@@ -116,5 +117,71 @@ describe("DesktopSession and WorkbenchAdapter failure regressions", () => {
   test("resolveAgentDesktopBinary finds local node_modules/.bin shim on Windows Bun installs", () => {
     const resolved = resolveAgentDesktopBinary({});
     assert.match(resolved, /node_modules[\\/]\.bin[\\/]agent-desktop(\.exe|\.cmd)?$/);
+  });
+
+  test("captureQueries tolerates a pre-existing tab with the same stem via tab-count diff", () => {
+    const dir = mkdtempSync(join(tmpdir(), "wb-dup-tab-"));
+    try {
+      const sqlFile = join(dir, "q02.sql");
+      writeFileSync(sqlFile, "SELECT 2;\n", "utf8");
+      const outPng = join(dir, "q02.png");
+
+      const runner = new FakeRunner([
+        { ok: true, command: "status", data: { version: "1.4.0", platform: "windows", permissions: { accessibility: { state: "granted" } } } },
+        { ok: true, command: "list-windows", data: [{ id: "w-400", app_name: "MySQLWorkbench.exe", title: "MySQL Workbench", is_focused: true }] },
+        { ok: true, command: "list-windows", data: [{ id: "w-400", app_name: "MySQLWorkbench.exe", title: "MySQL Workbench", is_focused: true }] },
+        { ok: true, command: "focus-window", data: {} },
+        { ok: true, command: "list-windows", data: [{ id: "w-400", app_name: "MySQLWorkbench.exe", title: "MySQL Workbench", is_focused: true }] },
+        // Baseline tabs before Ctrl+Shift+O already include a pre-existing q02 tab
+        { ok: true, command: "find", data: { matches: [{ ref_id: "@s0:e1", role: "tab", name: "q02", states: ["selected"] }] } },
+        { ok: true, command: "press", data: {} },
+        { ok: true, command: "wait", data: { window: { id: "w-401" } } },
+        { ok: true, command: "find", data: { matches: [{ ref_id: "@s1:e4", role: "textfield", name: "File name:", states: [] }] } },
+        { ok: true, command: "set-value", data: {} },
+        { ok: true, command: "press", data: {} },
+        { ok: true, command: "wait", data: { window: { id: "w-400" } } },
+        // After opening q02.sql, two q02 tabs exist and the newly opened one is selected
+        {
+          ok: true,
+          command: "find",
+          data: {
+            matches: [
+              { ref_id: "@s2:e1", role: "tab", name: "q02", states: [] },
+              { ref_id: "@s2:e2", role: "tab", name: "q02", states: ["selected"] },
+            ],
+          },
+        },
+        { ok: true, command: "press", data: {} },
+        {
+          ok: true,
+          command: "find",
+          data: {
+            matches: [
+              { ref_id: "@s3:e1", role: "tab", name: "q02", states: [] },
+              { ref_id: "@s3:e2", role: "tab", name: "q02", states: ["selected"] },
+            ],
+          },
+        },
+        { ok: true, command: "screenshot", data: { path: outPng } },
+        { ok: true, command: "press", data: {} },
+        // After Ctrl+W, only the pre-existing q02 tab remains (count back to baseline 1)
+        { ok: true, command: "find", data: { matches: [{ ref_id: "@s4:e1", role: "tab", name: "q02", states: ["selected"] }] } },
+      ]);
+
+      const session = new DesktopSession({ runner, platform: new WindowsPlatform() });
+      const wb = new WorkbenchAdapter({ session, sleepMs: () => {} });
+      const res = wb.captureQueries({
+        items: [{ sqlPath: sqlFile, outputPng: outPng }],
+        headed: true,
+        gridSettleMs: 0,
+      });
+
+      assert.equal(res.ok, true);
+      if (res.ok) {
+        assert.deepEqual(res.data.captured, [outPng]);
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

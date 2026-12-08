@@ -1,6 +1,6 @@
 {
   "name": "app-drivers",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A faster, lower-token way for AI agents to control desktop apps on top of Vercel Labs' agent-desktop.",
   "type": "module",
   "license": "MIT",

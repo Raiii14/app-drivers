@@ -14,7 +14,11 @@ Reports are the main way this repo learns where a driver fails. Every driver is 
 2. Install dependencies with `bun install`.
 3. Make your change and add deterministic unit tests using `FakeRunner` in `test/`.
 4. Run `bun run verify` (`bun check` type check, then tests; the same command CI runs).
-5. Open a Pull Request describing what you tested (unit tests vs. live OS run) and any app version or OS caveats.
+5. Open a Pull Request titled in Conventional Commits form, such as `fix(workbench): stop when two tabs share a name`, describing what you tested (unit tests vs. live OS run) and any app version or OS caveats.
+
+Pull requests are squash-merged: the PR title becomes the one commit on `main`, with ` (#N)` added, and the PR's labels sort it into the release notes. Commit messages inside the branch are free-form.
+
+If you stacked a PR on another one that was merged first, rebase it before review so it drops the parent's old commits: `git rebase --onto origin/main <parent's last commit> <your branch>`.
 
 ## Adding a new desktop app driver
 

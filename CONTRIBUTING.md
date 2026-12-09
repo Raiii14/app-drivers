@@ -16,9 +16,9 @@ Reports are the main way this repo learns where a driver fails. Every driver is 
 4. Run `bun run verify` (`bun check` type check, then tests; the same command CI runs).
 5. Open a Pull Request titled in Conventional Commits form, such as `fix(workbench): stop when two tabs share a name`, describing what you tested (unit tests vs. live OS run) and any app version or OS caveats.
 
-Pull requests are squash-merged: the PR title becomes the one commit on `main`, with ` (#N)` added, and the PR's labels sort it into the release notes. Commit messages inside the branch are free-form.
+Commits inside the branch use the same Conventional Commits form. Pull requests are squash-merged: the PR title becomes the one commit on `main`, with ` (#N)` added, and the PR's labels sort it into the release notes.
 
-If you stacked a PR on another one that was merged first, rebase it before review so it drops the parent's old commits: `git rebase --onto origin/main <parent's last commit> <your branch>`.
+If your PR is stacked on another PR, GitHub retargets it to `main` when the parent merges, but it still carries the parent's old commits: its diff shows the parent's changes, and it conflicts if you edited the same lines. Drop those commits with `git rebase --onto origin/main <parent's last commit> <your branch>`.
 
 ## Adding a new desktop app driver
 

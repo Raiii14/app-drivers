@@ -1,12 +1,10 @@
 # app-drivers
 
-A faster, lower-token way for AI agents to control desktop apps, built on [Vercel Labs `agent-desktop`](https://github.com/vercel-labs/agent-desktop).
+Let your AI agent use desktop apps that have no command line, like MySQL Workbench and Tableau Desktop, built on [Vercel Labs `agent-desktop`](https://github.com/vercel-labs/agent-desktop).
 
-Works with any AI agent that can run shell commands (Claude, Codex, Gemini, Cursor, OpenCode). Use native CLIs first when an app exposes one (such as `mysql` for running queries); use `app-drivers` for closed-source or GUI-only workflows where you must drive the real desktop app (such as Tableau Desktop or capturing result screenshots in MySQL Workbench). Every command checks window focus and active-tab guards before sending input, stops on failure, and prints one JSON result (`{ ok: true, data }` or `{ ok: false, error }`) with no API keys required.
+Each app gets a **driver**: a small program that already knows the app's windows, shortcuts, and dialogs. Your agent runs one command, such as `bun run workbench capture-queries`, and the driver does the clicking, checks each step, and stops instead of guessing when something looks wrong. On the benchmark below, that took 15 tool calls instead of 36 to 42.
 
-### What a driver is
-
-A driver is a small program for one app that already knows that app's windows, keyboard shortcuts, dialogs, and traps. Without one, an agent clicks through the app step by step and learns its quirks by trial and error. With one, the agent runs a single command such as `bun run workbench capture-queries`, and the driver does the steps, checks each one, and stops if anything looks wrong. Each app has its own driver in `src/apps/<app>/`, the same way [Appium](https://appium.io/docs/en/latest/intro/drivers/) has one driver per platform.
+Works with any AI agent that can run shell commands. If the app has its own command line (like `mysql` for running queries), have your agent use that instead.
 
 ## Benchmark
 
@@ -87,6 +85,8 @@ bun install
 If `agent-desktop` is already installed globally (`npm install -g agent-desktop`), the runner finds it on `PATH`. To pick a specific copy, set `AGENT_DESKTOP_BIN` to its executable. On Windows, point it at the `.exe` inside `node_modules/agent-desktop/bin/`, not npm's `agent-desktop.cmd`: commands are never run through `cmd.exe`, because it splits arguments at spaces and treats `&` as a second command.
 
 ## Commands
+
+Every command prints one JSON result, `{ "ok": true, "data": ... }` or `{ "ok": false, "error": { "code", "message", "fix"?, "report"? } }`, and exits `0` or `1`.
 
 ```bash
 # Check OS accessibility and detect isolated Windows desktops (e.g. Antigravity exebox)

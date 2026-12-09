@@ -21,6 +21,7 @@ Rules for agents changing this repo. To add an app, copy `src/apps/mysql-workben
 | Parsing matches real `agent-desktop` output. Record new fixtures in `test/fixtures/agent-desktop-<version>-<os>/` when it changes, with names and paths anonymized. | `test/agent-desktop-contract.test.ts` |
 | Failures caused by anything but the caller's input carry a bug-report link. | `src/bin/cli.ts`, `test/cli.test.ts` |
 | Every fixed bug or UI quirk gets a `FakeRunner` test in `test/` that failed before the fix. | Review |
+| PR titles use Conventional Commits (`type(scope): description`). Squash merge turns the title into the commit on `main`. | Repo settings (squash only, PR title), plus review |
 
 When a rule marked "Review" gets broken twice, replace it with a check.
 
